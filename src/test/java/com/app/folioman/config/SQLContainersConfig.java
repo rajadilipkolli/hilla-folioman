@@ -3,7 +3,6 @@ package com.app.folioman.config;
 import java.time.Duration;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistrar;
@@ -15,22 +14,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
-@Import({AuditConfiguration.class})
+@Import(PostgresContainerConfig.class)
 public class SQLContainersConfig {
-
-    @Bean(destroyMethod = "close")
-    Network sqlContainersNetwork() {
-        return Network.newNetwork();
-    }
-
-    @Bean
-    @ServiceConnection
-    PostgreSQLContainer postgreSQLContainer(Network sqlContainersNetwork) {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres").withTag("19.0-alpine"))
-                .withCommand("postgres", "-c", "max_connections=200")
-                .withNetwork(sqlContainersNetwork)
-                .withNetworkAliases("postgres");
-    }
 
     @Bean
     GenericContainer<?> mfNavDataContainer(Network sqlContainersNetwork, PostgreSQLContainer postgreSQLContainer) {
