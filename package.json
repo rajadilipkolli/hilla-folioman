@@ -25,10 +25,10 @@
     "react-router": "8.5.3"
   },
   "devDependencies": {
-    "@babel/core": "7.29.16",
-    "@babel/plugin-transform-react-jsx-development": "7.29.7",
-    "@babel/preset-react": "7.29.7",
-    "@babel/types": "7.29.15",
+    "@babel/core": "7.29.17",
+    "@babel/plugin-transform-react-jsx-development": "7.29.17",
+    "@babel/preset-react": "7.29.17",
+    "@babel/types": "7.29.17",
     "@preact/signals-react": "3.12.0",
     "@preact/signals-react-transform": "0.8.3",
     "@rolldown/plugin-babel": "0.3.2",
