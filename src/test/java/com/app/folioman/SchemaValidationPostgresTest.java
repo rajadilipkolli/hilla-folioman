@@ -2,7 +2,7 @@ package com.app.folioman;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.app.folioman.config.SQLContainersConfig;
+import com.app.folioman.config.PostgresContainerConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -16,7 +16,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=validate"})
-@Import(SQLContainersConfig.class)
+@Import(PostgresContainerConfig.class)
 class SchemaValidationPostgresTest {
 
     @Autowired
