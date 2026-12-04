@@ -2,7 +2,7 @@ name: hilla-folioman
 services:
 
   postgresqldb:
-    image: postgres:18.1-alpine
+    image: postgres:19.0-alpine
     hostname: postgresqldb
     container_name: postgresqldb
     extra_hosts: [ 'host.docker.internal:host-gateway' ]
@@ -13,7 +13,9 @@ services:
     ports:
       - "5432:5432"
     networks:
-      - folioman-network
+      folioman-network:
+        aliases:
+          - postgres
 
   pgadmin:
     image: dpage/pgadmin4
@@ -40,7 +42,7 @@ services:
       - folioman-network
 
   redis:
-    image: 'redis/redis-stack'
+    image: 'redis/redis-stack:7.4.0-v8'
     container_name: redis
     extra_hosts: [ 'host.docker.internal:host-gateway' ]
     ports:
@@ -57,7 +59,7 @@ services:
       - folioman-network
 
   grafanalgtm:
-    image: grafana/otel-lgtm:0.13.0
+    image: grafana/otel-lgtm:0.41.2
     extra_hosts: [ 'host.docker.internal:host-gateway' ]
     container_name: grafanalgtm
     networks:
@@ -77,7 +79,7 @@ services:
   mongodb:
     hostname: mongodb
     container_name: mongodb
-    image: mongo:8.2.3
+    image: mongo:9.0.8
     volumes:
       - mongodb:/data/db
     ports:
@@ -123,6 +125,26 @@ services:
     restart: unless-stopped
     depends_on:
       - grafanalgtm
+
+  mf-nav-data:
+    image: ghcr.io/rajadilipkolli/historical-mf-nav-data:latest
+    container_name: mf-nav-data
+    depends_on:
+      postgresqldb:
+        condition: service_started
+    ports:
+      - "8082:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresqldb:5432/appdb
+      - SPRING_DATASOURCE_USERNAME=appuser
+      - SPRING_DATASOURCE_PASSWORD=secret
+      - DAILY_NAV_DATABASE_TYPE=postgres
+      - DAILY_NAV_URL=jdbc:postgresql://postgresqldb:5432/appdb
+      - DAILY_NAV_USERNAME=appuser
+      - DAILY_NAV_PASSWORD=secret
+    restart: unless-stopped
+    networks:
+      - folioman-network
 
 networks:
   folioman-network:

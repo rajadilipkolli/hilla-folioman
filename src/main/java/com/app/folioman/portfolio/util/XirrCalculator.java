@@ -8,15 +8,15 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Utility class for financial calculations related to investments.
  */
 public class XirrCalculator {
-    private static final Logger LOGGER = LoggerFactory.getLogger(XirrCalculator.class);
 
     private static final BigDecimal DAYS_PER_YEAR = new BigDecimal("365.2425");
     private static final int CALCULATION_SCALE = 16;
@@ -33,10 +33,13 @@ public class XirrCalculator {
             return valuesPerDate.entrySet().stream()
                     .map(entry -> {
                         BigDecimal vi = entry.getValue().abs().negate();
-                        BigDecimal denominator = BigDecimal.ONE
-                                .add(rate.negate())
-                                .pow((int) ChronoUnit.DAYS.between(t0, entry.getKey()) / DAYS_PER_YEAR.intValue(), MC);
-                        return vi.divide(denominator, MC);
+                        double days = ChronoUnit.DAYS.between(t0, entry.getKey());
+                        double denomDouble =
+                                Math.pow(1.0 + rate.negate().doubleValue(), days / DAYS_PER_YEAR.doubleValue());
+                        if (!Double.isFinite(denomDouble) || denomDouble == 0.0) {
+                            return BigDecimal.ZERO;
+                        }
+                        return vi.divide(BigDecimal.valueOf(denomDouble), MC);
                     })
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
@@ -44,16 +47,18 @@ public class XirrCalculator {
         return valuesPerDate.entrySet().stream()
                 .map(entry -> {
                     BigDecimal vi = entry.getValue();
-                    BigDecimal denominator = BigDecimal.ONE
-                            .add(rate)
-                            .pow((int) ChronoUnit.DAYS.between(t0, entry.getKey()) / DAYS_PER_YEAR.intValue(), MC);
-                    return vi.divide(denominator, MC);
+                    double days = ChronoUnit.DAYS.between(t0, entry.getKey());
+                    double denomDouble = Math.pow(1.0 + rate.doubleValue(), days / DAYS_PER_YEAR.doubleValue());
+                    if (!Double.isFinite(denomDouble) || denomDouble == 0.0) {
+                        return BigDecimal.ZERO;
+                    }
+                    return vi.divide(BigDecimal.valueOf(denomDouble), MC);
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // Add null checks to handle invalid inputs
-    public static BigDecimal xirr(Map<LocalDate, BigDecimal> valuesPerDate) {
+    // Add combined null/empty checks to handle invalid inputs
+    public static BigDecimal xirr(@NonNull Map<LocalDate, BigDecimal> valuesPerDate) {
         if (valuesPerDate == null || valuesPerDate.isEmpty()) {
             throw new IllegalArgumentException("Input map cannot be null or empty");
         }
@@ -126,8 +131,8 @@ public class XirrCalculator {
             BigDecimal[] values = new BigDecimal[2];
 
             // Get values in chronological order
-            values[0] = valuesPerDate.get(dates[0]);
-            values[1] = valuesPerDate.get(dates[1]);
+            values[0] = Objects.requireNonNull(valuesPerDate.get(dates[0]));
+            values[1] = Objects.requireNonNull(valuesPerDate.get(dates[1]));
 
             // For very short-term investments (less than 7 days), use direct calculation
             if (days < 7) {
@@ -342,7 +347,7 @@ public class XirrCalculator {
         return new BigDecimal("0.1");
     }
 
-    public static BigDecimal cleanXirr(Map<LocalDate, BigDecimal> valuesPerDate) {
+    public static @Nullable BigDecimal cleanXirr(Map<LocalDate, BigDecimal> valuesPerDate) {
         Map<LocalDate, BigDecimal> cleanedValues = new HashMap<>();
         for (Map.Entry<LocalDate, BigDecimal> entry : valuesPerDate.entrySet()) {
             if (entry.getValue().setScale(2, RoundingMode.HALF_EVEN).compareTo(BigDecimal.ZERO) != 0) {
@@ -363,14 +368,43 @@ public class XirrCalculator {
         }
     }
 
-    public static BigDecimal listsXirr(
+    public static @Nullable BigDecimal listsXirr(
             List<LocalDate> dates,
             List<BigDecimal> values,
-            Function<Map<LocalDate, BigDecimal>, BigDecimal> whichXirr) {
+            Function<Map<LocalDate, BigDecimal>, @Nullable BigDecimal> whichXirr) {
         Map<LocalDate, BigDecimal> valuesPerDate = new HashMap<>();
         for (int i = 0; i < dates.size(); i++) {
             valuesPerDate.merge(dates.get(i), values.get(i), BigDecimal::add);
         }
         return whichXirr.apply(valuesPerDate);
+    }
+
+    /**
+     * Calculates the Compound Annual Growth Rate (CAGR).
+     * Formula: (currentValue / invested)^(365.2425 / days) - 1
+     *
+     * @param invested The initial invested amount
+     * @param currentValue The current value of the investment
+     * @param days The number of days elapsed
+     * @return The CAGR as a BigDecimal, or null if inputs are invalid
+     */
+    public static @Nullable BigDecimal cagr(
+            @Nullable BigDecimal invested, @Nullable BigDecimal currentValue, long days) {
+        if (invested == null || currentValue == null || invested.compareTo(BigDecimal.ZERO) == 0 || days <= 0) {
+            return null;
+        }
+
+        // Calculate ratio: currentValue / invested
+        BigDecimal ratio = currentValue.divide(invested, MC);
+
+        // Calculate exponent: 365.2425 / days
+        double exponent = DAYS_PER_YEAR.doubleValue() / days;
+
+        // Calculate (ratio ^ exponent) - 1
+        // BigDecimal doesn't support fractional exponents directly, so we use Math.pow
+        double result = Math.pow(ratio.doubleValue(), exponent) - 1;
+
+        if (Double.isNaN(result)) return null;
+        return new BigDecimal(String.valueOf(result), MC);
     }
 }

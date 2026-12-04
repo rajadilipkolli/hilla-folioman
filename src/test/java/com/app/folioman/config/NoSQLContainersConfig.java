@@ -27,21 +27,20 @@ public class NoSQLContainersConfig {
     @Bean
     @ServiceConnection(name = "redis")
     RedisStackContainer redisStackContainer() {
-        return new RedisStackContainer(RedisStackContainer.DEFAULT_IMAGE_NAME.withTag(RedisStackContainer.DEFAULT_TAG))
-                .withReuse(true);
+        return new RedisStackContainer(RedisStackContainer.DEFAULT_IMAGE_NAME.withTag(RedisStackContainer.DEFAULT_TAG));
     }
 
     @Bean
     @ServiceConnection
     MongoDBContainer mongoDBContainer() {
-        return new MongoDBContainer(DockerImageName.parse("mongo").withTag("8.2.3"))
+        return new MongoDBContainer(DockerImageName.parse("mongo").withTag("9.0.8"))
                 .withStartupTimeout(Duration.ofMinutes(2));
     }
 
     @Bean
     @ServiceConnection
     LgtmStackContainer lgtmContainer() {
-        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:0.13.0"))
+        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:0.41.2"))
                 .withStartupTimeout(Duration.ofMinutes(2));
     }
 }

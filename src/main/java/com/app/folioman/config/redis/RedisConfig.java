@@ -1,8 +1,11 @@
 package com.app.folioman.config.redis;
 
+import com.app.folioman.shared.CacheNames;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import java.net.ConnectException;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +24,6 @@ import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializ
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
 @EnableCaching
@@ -64,6 +66,8 @@ class RedisConfig implements CachingConfigurer {
         // Create default cache configuration with compression if enabled
         RedisCacheConfiguration cacheConfiguration = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofSeconds(redisAppProperties.getDefaultTtl()))
+                .disableCachingNullValues()
+                .prefixCacheNameWith("folioman:cache:")
                 .serializeKeysWith(
                         RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()));
 
@@ -79,21 +83,33 @@ class RedisConfig implements CachingConfigurer {
             LOGGER.info("Redis value compression disabled");
         }
 
+        // Prepare per-cache configurations
+        Map<String, RedisCacheConfiguration> initialCacheConfigurations = new HashMap<>();
+        initialCacheConfigurations.put(
+                CacheNames.USER_PROFILE_CACHE, cacheConfiguration.entryTtl(Duration.ofMinutes(5)));
+        initialCacheConfigurations.put(
+                CacheNames.PORTFOLIO_HISTORY_CACHE, cacheConfiguration.entryTtl(Duration.ofHours(1)));
+        initialCacheConfigurations.put(CacheNames.SUMMARY_CACHE, cacheConfiguration.entryTtl(Duration.ofMinutes(15)));
+
         // Create the custom cache manager with our circuit breaker and default TTL
         return new CustomRedisCacheManager(
-                redisCacheWriter, monitor, circuitBreaker, Duration.ofSeconds(redisAppProperties.getDefaultTtl()));
+                redisCacheWriter,
+                cacheConfiguration,
+                initialCacheConfigurations,
+                monitor,
+                circuitBreaker,
+                Duration.ofSeconds(redisAppProperties.getDefaultTtl()));
     }
 
     /**
      * Creates an optimized serializer for Redis values
      */
     private RedisSerializer<Object> createOptimizedSerializer() {
-        // Create a custom jsonMapper for JSON serialization
-        JsonMapper jsonMapper = JsonMapper.builder()
-                .changeDefaultVisibility(visibilityChecker -> visibilityChecker.with(JsonAutoDetect.Visibility.ANY))
+        return GenericJacksonJsonRedisSerializer.builder()
+                .enableUnsafeDefaultTyping()
+                .customize(builder -> builder.changeDefaultVisibility(
+                        visibilityChecker -> visibilityChecker.with(JsonAutoDetect.Visibility.ANY)))
                 .build();
-        // Use JSON serialization for better memory efficiency and readability
-        return new GenericJacksonJsonRedisSerializer(jsonMapper);
     }
 
     @Override
@@ -121,7 +137,7 @@ class RedisConfig implements CachingConfigurer {
             }
 
             private void logCacheError(
-                    String operation, Cache cache, Object key, @Nullable Object value, Exception exception) {
+                    String operation, Cache cache, @Nullable Object key, @Nullable Object value, Exception exception) {
                 String cacheName = cache != null ? cache.getName() : "unknown";
                 String keyString = key != null ? key.toString() : "null";
 

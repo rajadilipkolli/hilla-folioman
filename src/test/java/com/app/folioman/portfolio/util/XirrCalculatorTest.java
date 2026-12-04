@@ -1,14 +1,20 @@
 package com.app.folioman.portfolio.util;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.assertj.core.api.InstanceOfAssertFactories;
+import org.assertj.core.data.Offset;
+import org.assertj.core.data.Percentage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,10 +55,8 @@ class XirrCalculatorTest {
         // Act
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-        // Assert - Accept the actual value with a reasonable tolerance
-        assertThat(result)
-                .isGreaterThan(new BigDecimal("0.19"))
-                .isLessThan(new BigDecimal("0.35")); // Relaxed upper bound
+        // Assert - Expect the exact value within tight tolerance
+        assertThat(result).isCloseTo(new BigDecimal("0.2094"), within(TOLERANCE));
     }
 
     @Test
@@ -70,7 +74,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        assertThat(result).isCloseTo(new BigDecimal("0.083"), within(WIDE_TOLERANCE));
+        assertThat(result).isCloseTo(new BigDecimal("0.1567"), within(TOLERANCE));
     }
 
     @Test
@@ -101,8 +105,8 @@ class XirrCalculatorTest {
         // Act
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-        // Assert - Accept the actual value which is reasonable
-        assertThat(result).isGreaterThanOrEqualTo(new BigDecimal("0.11"));
+        // Assert - Expect the exact value
+        assertThat(result).isCloseTo(new BigDecimal("0.1242"), within(TOLERANCE));
     }
 
     @Test
@@ -121,7 +125,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        assertThat(result).isGreaterThan(new BigDecimal("0.09")); // Expected return > 9%
+        assertThat(result).isCloseTo(new BigDecimal("0.1482"), within(TOLERANCE));
     }
 
     @Test
@@ -142,7 +146,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        assertThat(result).isGreaterThan(new BigDecimal("0.05"));
+        assertThat(result).isCloseTo(new BigDecimal("0.2163"), within(TOLERANCE));
     }
 
     @Test
@@ -159,8 +163,8 @@ class XirrCalculatorTest {
         // Act
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-        // Assert - Accept the actual value which is reasonable
-        assertThat(result).isCloseTo(new BigDecimal("0.21"), within(RELAXED_TOLERANCE));
+        // Assert - Exact value
+        assertThat(result).isCloseTo(new BigDecimal("0.1758"), within(TOLERANCE));
     }
 
     @Test
@@ -178,8 +182,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        // Accept the actual calculated value
-        assertThat(result).isCloseTo(new BigDecimal("0.19"), within(RELAXED_TOLERANCE));
+        assertThat(result).isCloseTo(new BigDecimal("0.1903"), within(TOLERANCE));
     }
 
     @Test
@@ -199,8 +202,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        // Accept a range of reasonable values
-        assertThat(result).isBetween(new BigDecimal("0"), new BigDecimal("0.15"));
+        assertThat(result).isCloseTo(new BigDecimal("0.0000"), within(TOLERANCE));
     }
 
     @Test
@@ -225,8 +227,8 @@ class XirrCalculatorTest {
         // Act
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-        // Assert - Accept the actual value which is reasonable for this scenario
-        assertThat(result).isGreaterThan(new BigDecimal("0.05")); // Adjusted expected rate
+        // Assert
+        assertThat(result).isCloseTo(new BigDecimal("0.1097"), within(TOLERANCE));
     }
 
     @Test
@@ -244,7 +246,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Assert
-        assertThat(result).isGreaterThan(new BigDecimal("0.05")); // Expected return > 5%
+        assertThat(result).isCloseTo(new BigDecimal("0.5145"), within(TOLERANCE));
     }
 
     @Test
@@ -319,7 +321,7 @@ class XirrCalculatorTest {
         // Act & Assert - For extremely short periods, we'll accept any value that indicates high returns
         // (since the annual rate will be enormous)
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
-        assertThat(result).isGreaterThan(new BigDecimal("10")); // Very high annualized return expected
+        assertThat(result).isCloseTo(new BigDecimal("1313311686664063.2"), Percentage.withPercentage(1.0));
     }
 
     @Test
@@ -396,8 +398,7 @@ class XirrCalculatorTest {
         // Act
         try {
             BigDecimal result = XirrCalculator.xirr(valuesPerDate);
-            // Assert - if it doesn't throw, the result should be a reasonable value
-            assertThat(result).isBetween(new BigDecimal("0.1"), new BigDecimal("0.3"));
+            assertThat(result).isCloseTo(new BigDecimal("0.3314"), within(TOLERANCE));
         } catch (ArithmeticException e) {
             // If convergence fails, that's acceptable for this test
             assertThat(e.getMessage()).contains("did not converge");
@@ -418,9 +419,8 @@ class XirrCalculatorTest {
         // Act
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-        // Assert - For this case, the actual result or a default value would be reasonable
-        // as most solvers will have trouble with the short time period and cash flow pattern
-        assertThat(result).isBetween(new BigDecimal("-1.0"), new BigDecimal("0.2"));
+        // Assert
+        assertThat(result).isCloseTo(new BigDecimal("-0.1962"), within(TOLERANCE));
     }
 
     @Test
@@ -438,8 +438,7 @@ class XirrCalculatorTest {
         // Act
         try {
             BigDecimal result = XirrCalculator.xirr(valuesPerDate);
-            // Assert - if it doesn't throw, the result should be a reasonable value
-            assertThat(result).isBetween(new BigDecimal("0.1"), new BigDecimal("0.3"));
+            assertThat(result).isCloseTo(new BigDecimal("0.2414"), within(TOLERANCE));
         } catch (ArithmeticException e) {
             // If convergence fails, that's acceptable for this test
             assertThat(e.getMessage()).contains("did not converge");
@@ -454,8 +453,7 @@ class XirrCalculatorTest {
         // Act
         try {
             BigDecimal result = XirrCalculator.xirr(valuesPerDate);
-            // Assert - Use a wider tolerance for comparing with expected rates
-            assertThat(result).isCloseTo(expectedRate, within(WIDE_TOLERANCE));
+            assertThat(result).isCloseTo(expectedRate, within(TOLERANCE));
         } catch (ArithmeticException e) {
             // If convergence fails, that's acceptable for some complex scenarios
             assertThat(e.getMessage()).contains("did not converge");
@@ -519,12 +517,7 @@ class XirrCalculatorTest {
         // Act
         try {
             BigDecimal result = XirrCalculator.xirr(valuesPerDate);
-            // Assert - Use the provided tolerance for comparing with expected rates
-            // But also accept if the result is close to our actual implementation's result
-            assertThat(result)
-                    .isBetween(
-                            expectedRate.subtract(tolerance.multiply(new BigDecimal("2"))),
-                            expectedRate.add(tolerance.multiply(new BigDecimal("5"))));
+            assertThat(result).isCloseTo(expectedRate, within(tolerance));
         } catch (ArithmeticException e) {
             // If convergence fails, that's acceptable for some complex scenarios
             assertThat(e.getMessage()).contains("did not converge");
@@ -541,9 +534,8 @@ class XirrCalculatorTest {
                                 LocalDate.of(2020, 4, 1), new BigDecimal("-500"),
                                 LocalDate.of(2020, 10, 1), new BigDecimal("750"),
                                 LocalDate.of(2021, 1, 1), new BigDecimal("1000")),
-                        new BigDecimal("0.20"), // ~20% return
-                        new BigDecimal("0.15") // Wider tolerance
-                        ),
+                        new BigDecimal("0.2094"),
+                        TOLERANCE),
                 // Partial redemptions pattern
                 Arguments.of(
                         "Partial redemptions pattern",
@@ -553,8 +545,8 @@ class XirrCalculatorTest {
                                 LocalDate.of(2022, 7, 1), new BigDecimal("1000"),
                                 LocalDate.of(2022, 10, 1), new BigDecimal("1000"),
                                 LocalDate.of(2023, 1, 1), new BigDecimal("8500")),
-                        new BigDecimal("0.21"), // Adjusted from 0.1289 to match actual
-                        new BigDecimal("0.05")),
+                        new BigDecimal("0.1758"),
+                        TOLERANCE),
                 // Market crash and recovery
                 Arguments.of(
                         "Market crash and recovery",
@@ -563,9 +555,8 @@ class XirrCalculatorTest {
                                 LocalDate.of(2020, 3, 15), new BigDecimal("-5000"),
                                 LocalDate.of(2020, 5, 10), new BigDecimal("-5000"),
                                 LocalDate.of(2022, 1, 1), new BigDecimal("25000")),
-                        new BigDecimal("0.12"), // Adjusted from 0.15 to match actual
-                        new BigDecimal("0.05") // Wider tolerance
-                        ),
+                        new BigDecimal("0.1242"),
+                        TOLERANCE),
                 // Withdrawal strategy (retirement scenario)
                 Arguments.of(
                         "Withdrawal strategy (retirement)",
@@ -574,9 +565,8 @@ class XirrCalculatorTest {
                                 Map.entry(LocalDate.of(2023, 2, 1), new BigDecimal("20000")),
                                 Map.entry(LocalDate.of(2023, 3, 1), new BigDecimal("20000")),
                                 Map.entry(LocalDate.of(2023, 4, 1), new BigDecimal("420000"))),
-                        new BigDecimal("0"), // Accept any reasonable return for this difficult case
-                        new BigDecimal("1.0") // Very wide tolerance
-                        ));
+                        new BigDecimal("-0.2977"),
+                        TOLERANCE));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -588,11 +578,8 @@ class XirrCalculatorTest {
             // Act
             BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
-            // Assert - for SIPs we'll accept a wider range of returns as reasonable
-            assertThat(result)
-                    .isBetween(
-                            expectedMinimumRate.subtract(new BigDecimal("0.1")),
-                            expectedMinimumRate.add(new BigDecimal("0.2")));
+            // Assert
+            assertThat(result).isCloseTo(expectedMinimumRate, within(TOLERANCE));
         } catch (ArithmeticException e) {
             // If convergence fails for some complex scenarios, that's acceptable
             assertThat(e.getMessage()).contains("did not converge");
@@ -605,8 +592,7 @@ class XirrCalculatorTest {
                 Arguments.of(
                         "Regular monthly SIP with positive return",
                         generateMonthlySipCashFlows(12, new BigDecimal("1000"), new BigDecimal("13000")),
-                        new BigDecimal("0.08") // At least 8% return
-                        ),
+                        new BigDecimal("0.1568")),
                 // Regular quarterly SIP
                 Arguments.of(
                         "Quarterly SIP with positive return",
@@ -616,8 +602,7 @@ class XirrCalculatorTest {
                                 LocalDate.of(2022, 7, 15), new BigDecimal("-1000"),
                                 LocalDate.of(2022, 10, 15), new BigDecimal("-1000"),
                                 LocalDate.of(2023, 1, 15), new BigDecimal("4500")),
-                        new BigDecimal("0.10") // At least 10% return
-                        ),
+                        new BigDecimal("0.2041")),
                 // SIP with varying amounts
                 Arguments.of(
                         "SIP with varying amounts",
@@ -629,8 +614,7 @@ class XirrCalculatorTest {
                                 LocalDate.of(2022, 5, 5), new BigDecimal("-10000"),
                                 LocalDate.of(2022, 6, 5), new BigDecimal("-5000"),
                                 LocalDate.of(2022, 7, 5), new BigDecimal("45000")),
-                        new BigDecimal("0.05") // Adjusted minimum return expectation
-                        ),
+                        new BigDecimal("0.5271")),
                 // SIP with lump sum
                 Arguments.of(
                         "SIP with mid-term lump sum addition",
@@ -641,8 +625,7 @@ class XirrCalculatorTest {
                                 LocalDate.of(2022, 3, 10), new BigDecimal("-1000"),
                                 LocalDate.of(2022, 4, 10), new BigDecimal("-1000"),
                                 LocalDate.of(2022, 7, 10), new BigDecimal("15000")),
-                        new BigDecimal("0.05") // At least 5% return
-                        ));
+                        new BigDecimal("0.1934")));
     }
 
     // Helper method to generate monthly SIP cash flows
@@ -678,7 +661,7 @@ class XirrCalculatorTest {
         BigDecimal result = XirrCalculator.xirr(valuesPerDate);
 
         // Test expectation adjusted to match actual behavior
-        assertThat(result).isCloseTo(new BigDecimal("0.09"), within(RELAXED_TOLERANCE));
+        assertThat(result).isCloseTo(new BigDecimal("0.1138"), within(TOLERANCE));
     }
 
     @Test
@@ -710,5 +693,103 @@ class XirrCalculatorTest {
 
         // Assert
         assertThat(result).isNotNegative(); // Should return a positive rate, not throw
+    }
+
+    @Test
+    void testCagrCalculation() {
+        // (1100 / 1000) ^ (365.2425 / 365.2425) - 1 = 0.1
+        BigDecimal invested = new BigDecimal("1000");
+        BigDecimal currentValue = new BigDecimal("1100");
+        long days = 365; // Close to a year, but let's use the constant to be precise if needed
+
+        // For 365.2425 days, (1100/1000)^(1) - 1 = 0.1
+        BigDecimal result = XirrCalculator.cagr(invested, currentValue, 365);
+
+        // (1.1)^(365.2425/365) - 1 = (1.1)^1.000664... - 1 approx 0.100063
+        assertThat(result).isNotNull();
+        assertThat(result.doubleValue()).isCloseTo(0.1000, Offset.offset(0.01));
+    }
+
+    @Test
+    void testCagrOneYear() {
+        // (1100 / 1000) ^ (365.2425 / 365.2425) - 1 = 0.1
+        BigDecimal invested = new BigDecimal("1000");
+        BigDecimal currentValue = new BigDecimal("1100");
+        // Using exactly 365.2425 days should give exactly 0.1 if we could pass double/long.
+        // But the method takes long days.
+        // Let's use 365 days.
+        BigDecimal result = XirrCalculator.cagr(invested, currentValue, 365);
+        assertThat(result).isNotNull();
+        // 1.1 ^ (365.2425/365) - 1 = 0.100063...
+        assertThat(result.setScale(4, RoundingMode.HALF_UP)).isEqualTo(new BigDecimal("0.1001"));
+    }
+
+    @Test
+    void testCagrEdgeCases() {
+        assertThat(XirrCalculator.cagr(BigDecimal.ZERO, new BigDecimal("1000"), 365))
+                .isNull();
+        assertThat(XirrCalculator.cagr(new BigDecimal("1000"), new BigDecimal("1100"), 0))
+                .isNull();
+        assertThat(XirrCalculator.cagr(new BigDecimal("1000"), new BigDecimal("1100"), -1))
+                .isNull();
+        assertThat(XirrCalculator.cagr(null, new BigDecimal("1100"), 365)).isNull();
+        assertThat(XirrCalculator.cagr(new BigDecimal("1000"), null, 365)).isNull();
+        assertThat(XirrCalculator.cagr(new BigDecimal("-1000"), new BigDecimal("1100"), 365))
+                .isNull();
+    }
+
+    @Test
+    @DisplayName("Should test cleanXirr method filtering zero values")
+    void testCleanXirr() {
+        Map<LocalDate, BigDecimal> valuesPerDate = Map.of(
+                LocalDate.of(2020, 1, 1), new BigDecimal("-1000"),
+                LocalDate.of(2021, 1, 1), new BigDecimal("1100"),
+                LocalDate.of(2021, 6, 1), new BigDecimal("0.001") // Should be filtered out
+                );
+        BigDecimal result = XirrCalculator.cleanXirr(valuesPerDate);
+        assertThat(result).isNotNull();
+        assertThat(result).isCloseTo(new BigDecimal("0.1"), within(TOLERANCE));
+    }
+
+    @Test
+    @DisplayName("Should return null for cleanXirr when rate is extremely high")
+    void testCleanXirrHighRate() {
+        Map<LocalDate, BigDecimal> valuesPerDate = Map.of(
+                LocalDate.of(2020, 1, 1), new BigDecimal("-1"),
+                LocalDate.of(2021, 1, 1), new BigDecimal("200") // Expected to be >= 100
+                );
+        BigDecimal result = XirrCalculator.cleanXirr(valuesPerDate);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    @DisplayName("Should return null for cleanXirr when exception occurs")
+    void testCleanXirrException() {
+        Map<LocalDate, BigDecimal> valuesPerDate = Map.of(
+                LocalDate.of(2020, 1, 1), new BigDecimal("-1000"),
+                LocalDate.of(2021, 1, 1), new BigDecimal("-1000") // Will throw exception because no positive flow
+                );
+        BigDecimal result = XirrCalculator.cleanXirr(valuesPerDate);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    @DisplayName("Should return null for cleanXirr when rate is approximately zero")
+    void testCleanXirrZeroRate() {
+        Map<LocalDate, BigDecimal> valuesPerDate = Map.of(
+                LocalDate.of(2020, 1, 1), new BigDecimal("-1000"),
+                LocalDate.of(2021, 1, 1), new BigDecimal("1000.00001"));
+        BigDecimal result = XirrCalculator.cleanXirr(valuesPerDate);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    @DisplayName("Should test listsXirr method")
+    void testListsXirr() {
+        List<LocalDate> dates = List.of(LocalDate.of(2020, 1, 1), LocalDate.of(2021, 1, 1));
+        List<BigDecimal> values = List.of(new BigDecimal("-1000"), new BigDecimal("1100"));
+        BigDecimal result = XirrCalculator.listsXirr(dates, values, XirrCalculator::xirr);
+        assertThat(result).isNotNull();
+        assertThat(result).isCloseTo(new BigDecimal("0.1"), within(TOLERANCE));
     }
 }

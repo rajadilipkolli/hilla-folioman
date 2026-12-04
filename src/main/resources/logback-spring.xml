@@ -4,19 +4,19 @@
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
     <springProperty scope="context" name="appName" source="spring.application.name"/>
+    <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender"/>
 
     <springProfile name="default">
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="OTEL"/>
         </root>
     </springProfile>
 
     <springProfile name="!default">
-        <property name="LOG_FILE" value="logs/${appName}.log"/>
-        <include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
         <root level="INFO">
-            <appender-ref ref="FILE"/>
             <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="OTEL"/>
         </root>
     </springProfile>
 

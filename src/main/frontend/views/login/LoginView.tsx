@@ -1,0 +1,44 @@
+import { LoginOverlay } from '@vaadin/react-components/LoginOverlay.js';
+import { useState } from 'react';
+import { LoginOverlayLoginEvent } from '@vaadin/react-components';
+
+export default function LoginView() {
+  const [error, setError] = useState(false);
+
+  const handleLogin = async (e: LoginOverlayLoginEvent) => {
+    const username = e.detail.username;
+    const password = e.detail.password;
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('accessToken', data.accessToken);
+        setError(false);
+        window.location.href = '/';
+      } else {
+        setError(true);
+      }
+    } catch (error) {
+      setError(true);
+    }
+  };
+
+  return (
+    <LoginOverlay
+      opened
+      error={error}
+      onLogin={handleLogin}
+      title="Hilla-FolioMan"
+      description="Manage your mutual fund portfolios"
+    />
+  );
+}

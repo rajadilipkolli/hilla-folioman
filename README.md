@@ -140,6 +140,15 @@ The project is a standard Maven project. To run it from the command line,
 type `mvnw` (Windows), or `./mvnw` (Mac & Linux), then open
 http://localhost:8080 in your browser.
 
+### Login
+
+A default admin user is automatically created upon application startup for testing purposes.
+- **Username**: `admin`
+- **Password**: `admin`
+> ⚠️ Local/testing only. Do not use these defaults in shared or production environments.
+>
+> Configure secure credentials (or disable seeding) before deployment.
+
 You can also import the project to your IDE of choice as you would with any
 Maven project.
 
@@ -209,3 +218,16 @@ source directory, contains the server-side Java code</td></tr>
 - Read the documentation at [hilla.dev/docs](https://hilla.dev/docs/).
 - Ask questions on [Stack Overflow](https://stackoverflow.com/questions/tagged/hilla) or join our [Discord channel](https://discord.gg/MYFq5RTbBn).
 - Report issues, create pull requests in [GitHub](https://github.com/vaadin/hilla).
+
+## JVM Parameters
+```shell
+java -XX:StartFlightRecording=filename=recording.jfr -Djdk.tracePinnedThreads=short -jar myapp.jar
+```
+- Enable Java Flight Recorder to monitor application performance. The recording will be saved to `recording.jfr`.
+- Adjust the filename and path as needed.
+- Metrics to track:
+
+  * Number of platform (carrier) threads (should be small, ~CPU cores)
+  * Number of virtual threads (can be massive)
+  * Pinning events (should be rare)
+  * Carrier thread utilization

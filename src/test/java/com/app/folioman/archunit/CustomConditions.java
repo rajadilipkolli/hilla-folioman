@@ -8,6 +8,8 @@ import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -133,5 +135,43 @@ public class CustomConditions {
         return javaClass.getMethods().stream()
                 .filter(m -> m.getModifiers().contains(JavaModifier.PUBLIC) && methodName.equals(m.getName()))
                 .findFirst();
+    }
+
+    /** Creates a condition that rejects legacy date and timestamp field types. */
+    public static ArchCondition<JavaField> notUseDateOrTimestamp() {
+        return new ArchCondition<>("not use java.util.Date, java.sql.Date, or java.sql.Timestamp") {
+            /** Checks a field for legacy date and timestamp types. */
+            @Override
+            public void check(JavaField field, ConditionEvents events) {
+                String typeName = field.getRawType().getName();
+                if ("java.util.Date".equals(typeName)
+                        || "java.sql.Date".equals(typeName)
+                        || "java.sql.Timestamp".equals(typeName)) {
+                    events.add(SimpleConditionEvent.violated(
+                            field,
+                            "Field " + field.getName() + " in "
+                                    + field.getOwner().getName() + " uses forbidden type " + typeName));
+                }
+            }
+        };
+    }
+
+    /** Creates a condition that requires string persistence for enumerated fields. */
+    public static ArchCondition<JavaField> useEnumTypeString() {
+        return new ArchCondition<>("use EnumType.STRING for @Enumerated") {
+            /** Checks that an enumerated field uses {@code EnumType.STRING}. */
+            @Override
+            public void check(JavaField field, ConditionEvents events) {
+                if (field.isAnnotatedWith(Enumerated.class)) {
+                    Enumerated annotation = field.getAnnotationOfType(Enumerated.class);
+                    if (annotation.value() != EnumType.STRING) {
+                        events.add(SimpleConditionEvent.violated(
+                                field,
+                                "Field " + field.getName() + " in "
+                                        + field.getOwner().getName() + " must use EnumType.STRING"));
+                    }
+                }
+            }
+        };
     }
 }

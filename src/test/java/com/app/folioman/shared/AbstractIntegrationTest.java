@@ -1,24 +1,27 @@
 package com.app.folioman.shared;
 
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.app.folioman.Application;
 import com.app.folioman.config.NoSQLContainersConfig;
 import com.app.folioman.config.SQLContainersConfig;
 import com.app.folioman.mfschemes.config.ApplicationProperties;
-import com.app.folioman.mfschemes.mapper.MfSchemeDtoToEntityMapper;
-import com.app.folioman.mfschemes.repository.MFSchemeNavRepository;
 import com.app.folioman.portfolio.config.PortfolioCacheProperties;
-import com.app.folioman.portfolio.repository.UserPortfolioValueRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.ObjectMapper;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Base class for integration tests using a hybrid database approach:
@@ -36,13 +39,13 @@ public abstract class AbstractIntegrationTest {
     protected MockMvc mockMvc;
 
     @Autowired
-    protected ObjectMapper objectMapper;
+    protected MockMvcTester mockMvcTester;
 
     @Autowired
-    protected UserPortfolioValueRepository userPortfolioValueRepository;
+    protected JsonMapper jsonMapper;
 
     @Autowired
-    protected MFSchemeNavRepository mfSchemeNavRepository;
+    protected RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
     protected ApplicationProperties applicationProperties;
@@ -51,14 +54,21 @@ public abstract class AbstractIntegrationTest {
     protected PortfolioCacheProperties portfolioCacheProperties;
 
     @Autowired
-    protected RedisTemplate<String, Object> redisTemplate;
+    protected JdbcTemplate jdbcTemplate;
 
     @Autowired
-    protected ApplicationEventPublisher applicationEventPublisher;
+    protected PasswordEncoder passwordEncoder;
 
     @Autowired
-    protected MfSchemeDtoToEntityMapper mapper;
+    protected TransactionTemplate transactionTemplate;
+
+    @Autowired
+    protected EntityManager entityManager;
 
     @LocalServerPort
     protected int port;
+
+    protected RequestPostProcessor testUser() {
+        return user("user").roles("USER");
+    }
 }

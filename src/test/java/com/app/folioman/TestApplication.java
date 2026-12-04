@@ -9,6 +9,7 @@ class TestApplication {
     static void main(String[] args) {
         SpringApplication.from(Application::main)
                 .with(SQLContainersConfig.class, NoSQLContainersConfig.class)
+                .withAdditionalProfiles("test")
                 .run(args);
     }
 }

@@ -11,7 +11,9 @@
  */
 @ApplicationModule(
         displayName = "Portfolio Management",
-        allowedDependencies = {"mfschemes", "shared"})
+        allowedDependencies = {"mfschemes", "mfschemes::dtos", "shared", "pythonbridge"})
+@NullMarked
 package com.app.folioman.portfolio;
 
+import org.jspecify.annotations.NullMarked;
 import org.springframework.modulith.ApplicationModule;
