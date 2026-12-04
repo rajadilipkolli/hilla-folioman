@@ -120,7 +120,7 @@ services:
       - folioman-network
     volumes:
       - ./promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
-      - ${PWD}/logs:/var/log/app:ro
+      - ./logs:/var/log/app:ro
     command: [-config.expand-env=true, -config.file=/etc/promtail/promtail-config.yaml, -log.level=debug]
     restart: unless-stopped
     depends_on:
