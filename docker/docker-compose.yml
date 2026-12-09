@@ -76,7 +76,7 @@ services:
   mongodb:
     hostname: mongodb
     container_name: mongodb
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     volumes:
       - mongodb:/data/db
     ports:
