@@ -37,7 +37,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vaadin/hilla-generator-cli": "25.3.9",
     "@vaadin/hilla-generator-core": "25.3.9",
     "@vaadin/hilla-generator-plugin-backbone": "25.3.9",
