@@ -33,14 +33,14 @@ public class NoSQLContainersConfig {
     @Bean
     @ServiceConnection
     MongoDBContainer mongoDBContainer() {
-        return new MongoDBContainer(DockerImageName.parse("mongo").withTag("9.0.8"))
+        return new MongoDBContainer(DockerImageName.parse("mongo").withTag("9.0.9"))
                 .withStartupTimeout(Duration.ofMinutes(2));
     }
 
     @Bean
     @ServiceConnection
     LgtmStackContainer lgtmContainer() {
-        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:0.42.0"))
+        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:0.44.0"))
                 .withStartupTimeout(Duration.ofMinutes(2));
     }
 }
