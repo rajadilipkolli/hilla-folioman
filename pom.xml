@@ -11,7 +11,7 @@
 
     <properties>
         <java.version>25</java.version>
-        <vaadin.version>25.3.8</vaadin.version>
+        <vaadin.version>25.4.0</vaadin.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
         <flexy-pool.version>3.1.1</flexy-pool.version>
@@ -131,7 +131,7 @@
         <dependency>
             <groupId>org.jobrunr</groupId>
             <artifactId>jobrunr-spring-boot-4-starter</artifactId>
-            <version>9.1.0</version>
+            <version>9.1.1</version>
         </dependency>
 
         <dependency>
@@ -387,7 +387,7 @@
             <plugin>
                 <groupId>am.ik.maven</groupId>
                 <artifactId>nullability-maven-plugin</artifactId>
-                <version>0.5.4</version>
+                <version>0.6.0</version>
                 <extensions>true</extensions>
                 <configuration>
                     <checking>main</checking>
